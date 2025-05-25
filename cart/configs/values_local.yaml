@@ -1,6 +1,6 @@
 service:
-  host: localhost
   port: 8080
+  log_level: trace
   workers: 5
 
 jaeger:
@@ -8,7 +8,7 @@ jaeger:
   port: 6831
 
 product_service:
-  host: localhost
+  host: product-service
   port: 8082
   token: testToken
   limit: 10
