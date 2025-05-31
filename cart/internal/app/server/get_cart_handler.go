@@ -42,7 +42,7 @@ func (s *Server) GetItemsByUserIDHandler(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		makeErrorResponse(w, err, http.StatusNotFound)
 
-		log.Trace().Err(err).Msgf("cartService.GetItemsByUserID: %d", http.StatusInternalServerError)
+		log.Trace().Err(err).Msgf("cartService.GetItemsByUserID: %d", http.StatusNotFound)
 
 		return
 	}
