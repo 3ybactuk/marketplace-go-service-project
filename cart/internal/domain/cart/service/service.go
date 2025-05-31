@@ -12,6 +12,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
+//go:generate minimock -i Repository -o ./mock -s _mock.go
 type Repository interface {
 	AddItem(ctx context.Context, userID entity.UID, item *model.Item) error
 	GetItemsByUserID(ctx context.Context, userID entity.UID) (entity.Cart, error)
@@ -87,7 +88,10 @@ func (s *CartService) GetItemsByUserID(ctx context.Context, userID entity.UID) (
 
 	errCh := make(chan error, 1)
 
-	var wg sync.WaitGroup
+	var (
+		wg       sync.WaitGroup
+		sumMutex sync.Mutex
+	)
 
 	for idx, sku := range cart.Items {
 		wg.Add(1)
@@ -111,7 +115,10 @@ func (s *CartService) GetItemsByUserID(ctx context.Context, userID entity.UID) (
 				Product: product,
 				Count:   count,
 			}
+
+			sumMutex.Lock()
 			resultCart.TotalPrice += uint32(product.Price) * count
+			sumMutex.Unlock()
 		}(sku, cart.ItemCount[sku], idx)
 	}
 
