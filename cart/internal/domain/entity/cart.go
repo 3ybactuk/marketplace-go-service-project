@@ -1,7 +1,7 @@
 package entity
 
 type (
-	UID uint64
+	UID int64
 	Sku int64
 )
 

@@ -6,10 +6,10 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/rs/zerolog/log"
+
 	"route256/cart/internal/domain/entity"
 	"route256/cart/internal/domain/model"
-
-	"github.com/rs/zerolog/log"
 )
 
 //go:generate minimock -i Repository -o ./mock -s _mock.go
@@ -24,15 +24,23 @@ type ProductService interface {
 	GetProductBySku(ctx context.Context, sku entity.Sku) (*model.Product, error)
 }
 
-type CartService struct {
-	repository     Repository
-	productService ProductService
+type LomsService interface {
+	OrderCreate(ctx context.Context, cart *model.Cart) (int64, error)
+	StocksInfo(ctx context.Context, sku entity.Sku) (uint32, error)
 }
 
-func NewCartService(repository Repository, productService ProductService) *CartService {
+type CartService struct {
+	repository Repository
+
+	productService ProductService
+	lomsService    LomsService
+}
+
+func NewCartService(repository Repository, productService ProductService, lomsService LomsService) *CartService {
 	return &CartService{
 		repository:     repository,
 		productService: productService,
+		lomsService:    lomsService,
 	}
 }
 
@@ -48,6 +56,15 @@ func (s *CartService) AddItem(ctx context.Context, userID entity.UID, item *mode
 	_, err := s.productService.GetProductBySku(ctx, item.Product.Sku)
 	if err != nil {
 		return fmt.Errorf("productService.GetProductBySku: %w", err)
+	}
+
+	count, err := s.lomsService.StocksInfo(ctx, item.Product.Sku)
+	if err != nil {
+		return fmt.Errorf("lomsService.StocksInfo: %w", err)
+	}
+
+	if count < item.Count {
+		return model.ErrNotEnoughStocks
 	}
 
 	if err := s.repository.AddItem(ctx, userID, item); err != nil {
@@ -169,4 +186,26 @@ func (s *CartService) DeleteItemsByUserID(ctx context.Context, userID entity.UID
 	}
 
 	return nil
+}
+
+func (s *CartService) CheckoutUserCart(ctx context.Context, userID entity.UID) (int64, error) {
+	if userID <= 0 {
+		return 0, fmt.Errorf("userID invalid")
+	}
+
+	cart, err := s.GetItemsByUserID(ctx, entity.UID(userID))
+	if err != nil {
+		return 0, err
+	}
+
+	orderID, err := s.lomsService.OrderCreate(ctx, cart)
+	if err != nil {
+		return 0, fmt.Errorf("lomsService.OrderCreate: %w", err)
+	}
+
+	if err := s.DeleteItemsByUserID(ctx, userID); err != nil {
+		return 0, err
+	}
+
+	return orderID, nil
 }

@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"route256/cart/internal/domain/cart/service/mock"
 	"route256/cart/internal/domain/entity"
 	"route256/cart/internal/domain/model"
+	"route256/cart/internal/domain/service/mock"
 )
 
 const (
@@ -19,9 +19,9 @@ const (
 	validName  = "some product name"
 )
 
-type ProductServiceFake struct{}
+type productServiceFake struct{}
 
-func (f *ProductServiceFake) GetProductBySku(_ context.Context, sku entity.Sku) (*model.Product, error) {
+func (f *productServiceFake) GetProductBySku(_ context.Context, sku entity.Sku) (*model.Product, error) {
 	if sku%2 == 0 {
 		return nil, errors.New("empty shelf")
 	}
@@ -31,6 +31,24 @@ func (f *ProductServiceFake) GetProductBySku(_ context.Context, sku entity.Sku) 
 		Price: validPrice,
 		Sku:   sku,
 	}, nil
+}
+
+type lomsServiceFake struct{}
+
+func (f *lomsServiceFake) StocksInfo(_ context.Context, sku entity.Sku) (uint32, error) {
+	if sku == 1111 {
+		return 0, errors.New("stock error")
+	}
+
+	return 100, nil
+}
+
+func (f *lomsServiceFake) OrderCreate(_ context.Context, cart *model.Cart) (int64, error) {
+	if cart.UserID == 1111 {
+		return 0, errors.New("order create error")
+	}
+
+	return 1234, nil
 }
 
 func TestCartService_AddItem(t *testing.T) {
@@ -49,9 +67,20 @@ func TestCartService_AddItem(t *testing.T) {
 		Count: 1,
 	}
 
+	testSKULomsFailing := entity.Sku(1111)
+	testItemLomsFailing := model.Item{
+		Product: &model.Product{
+			Name:  validName,
+			Price: validPrice,
+			Sku:   testSKULomsFailing,
+		},
+		Count: 1,
+	}
+
 	type fields struct {
 		repository     Repository
 		productService ProductService
+		lomsService    LomsService
 	}
 	type args struct {
 		ctx    context.Context
@@ -72,7 +101,8 @@ func TestCartService_AddItem(t *testing.T) {
 					AddItemMock.
 					Expect(ctx, 1337, &testItem).
 					Return(nil),
-				productService: &ProductServiceFake{},
+				productService: &productServiceFake{},
+				lomsService:    &lomsServiceFake{},
 			},
 			args: args{
 				ctx:    ctx,
@@ -118,7 +148,8 @@ func TestCartService_AddItem(t *testing.T) {
 			name: "product service error",
 			fields: fields{
 				repository:     nil,
-				productService: &ProductServiceFake{},
+				productService: &productServiceFake{},
+				lomsService:    &lomsServiceFake{},
 			},
 			args: args{
 				ctx: ctx,
@@ -141,11 +172,47 @@ func TestCartService_AddItem(t *testing.T) {
 					AddItemMock.
 					Expect(ctx, 1337, &testItem).
 					Return(assert.AnError),
-				productService: &ProductServiceFake{},
+				productService: &productServiceFake{},
+				lomsService:    &lomsServiceFake{},
 			},
 			args: args{
 				ctx:    ctx,
 				item:   &testItem,
+				userID: 1337,
+			},
+			wantErr: require.Error,
+		},
+		{
+			name: "stocks acquiring error",
+			fields: fields{
+				repository:     nil,
+				productService: &productServiceFake{},
+				lomsService:    &lomsServiceFake{},
+			},
+			args: args{
+				ctx:    ctx,
+				item:   &testItemLomsFailing,
+				userID: 1337,
+			},
+			wantErr: require.Error,
+		},
+		{
+			name: "not enough stocks",
+			fields: fields{
+				repository:     nil,
+				productService: &productServiceFake{},
+				lomsService:    &lomsServiceFake{},
+			},
+			args: args{
+				ctx: ctx,
+				item: &model.Item{
+					Product: &model.Product{
+						Name:  validName,
+						Price: validPrice,
+						Sku:   testSKU,
+					},
+					Count: 10000,
+				},
 				userID: 1337,
 			},
 			wantErr: require.Error,
@@ -158,6 +225,7 @@ func TestCartService_AddItem(t *testing.T) {
 			s := &CartService{
 				repository:     tt.fields.repository,
 				productService: tt.fields.productService,
+				lomsService:    tt.fields.lomsService,
 			}
 
 			err := s.AddItem(tt.args.ctx, tt.args.userID, tt.args.item)
@@ -218,7 +286,7 @@ func TestCartService_GetItemsByUserID(t *testing.T) {
 					GetItemsByUserIDMock.
 					Expect(ctx, testUID).
 					Return(testEntityCart, nil),
-				productService: &ProductServiceFake{},
+				productService: &productServiceFake{},
 			},
 			args: args{
 				ctx:    ctx,
@@ -238,7 +306,7 @@ func TestCartService_GetItemsByUserID(t *testing.T) {
 						Items:     []entity.Sku{testSKU},
 						ItemCount: map[entity.Sku]uint32{testSKU: 2},
 					}, nil),
-				productService: &ProductServiceFake{},
+				productService: &productServiceFake{},
 			},
 			args: args{
 				ctx:    ctx,
@@ -271,7 +339,7 @@ func TestCartService_GetItemsByUserID(t *testing.T) {
 						Items:     []entity.Sku{testSKU, 1},
 						ItemCount: map[entity.Sku]uint32{testSKU: 1, 1: 1},
 					}, nil),
-				productService: &ProductServiceFake{},
+				productService: &productServiceFake{},
 			},
 			args: args{
 				ctx:    ctx,
@@ -357,7 +425,7 @@ func TestCartService_GetItemsByUserID(t *testing.T) {
 						Items:     []entity.Sku{2},
 						ItemCount: map[entity.Sku]uint32{2: 1},
 					}, nil),
-				productService: &ProductServiceFake{},
+				productService: &productServiceFake{},
 			},
 			args: args{
 				ctx:    ctx,
@@ -377,7 +445,7 @@ func TestCartService_GetItemsByUserID(t *testing.T) {
 						Items:     []entity.Sku{2},
 						ItemCount: map[entity.Sku]uint32{2: 1},
 					}, nil),
-				productService: &ProductServiceFake{},
+				productService: &productServiceFake{},
 			},
 			args: args{
 				ctx:    ctx,
@@ -570,6 +638,121 @@ func TestCartService_DeleteItemsByUserID(t *testing.T) {
 
 			err := s.DeleteItemsByUserID(tt.args.ctx, tt.args.userID)
 			tt.wantErr(t, err, "check add review error")
+		})
+	}
+}
+
+func TestCartService_CheckoutUserCart(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	mc := minimock.NewController(t)
+
+	testSKU := entity.Sku(199)
+	testCart := entity.Cart{
+		Items:     []entity.Sku{testSKU},
+		ItemCount: map[entity.Sku]uint32{testSKU: 1},
+	}
+
+	type fields struct {
+		repository     Repository
+		productService ProductService
+		lomsService    LomsService
+	}
+
+	type args struct {
+		ctx    context.Context
+		userID entity.UID
+	}
+
+	tests := []struct {
+		name        string
+		fields      fields
+		args        args
+		wantOrderID int64
+		wantErr     require.ErrorAssertionFunc
+	}{
+		{
+			name: "success",
+			fields: fields{
+				repository: mock.NewRepositoryMock(mc).
+					GetItemsByUserIDMock.
+					Expect(ctx, 1337).
+					Return(testCart, nil).
+					DeleteItemsByUserIDMock.
+					Expect(ctx, 1337).
+					Return(nil),
+				productService: &productServiceFake{},
+				lomsService:    &lomsServiceFake{},
+			},
+			args:        args{ctx: ctx, userID: 1337},
+			wantOrderID: 1234,
+			wantErr:     require.NoError,
+		},
+		{
+			name:    "invalid user id",
+			fields:  fields{},
+			args:    args{ctx: ctx, userID: 0},
+			wantErr: require.Error,
+		},
+		{
+			name: "get cart error",
+			fields: fields{
+				repository: mock.NewRepositoryMock(mc).
+					GetItemsByUserIDMock.
+					Expect(ctx, 1337).
+					Return(entity.Cart{}, assert.AnError),
+			},
+			args:    args{ctx: ctx, userID: 1337},
+			wantErr: require.Error,
+		},
+		{
+			name: "order create error",
+			fields: fields{
+				repository: mock.NewRepositoryMock(mc).
+					GetItemsByUserIDMock.
+					Expect(ctx, 1111).
+					Return(testCart, nil),
+				productService: &productServiceFake{},
+				lomsService:    &lomsServiceFake{},
+			},
+			args:    args{ctx: ctx, userID: 1111},
+			wantErr: require.Error,
+		},
+		{
+			name: "delete order error",
+			fields: fields{
+				repository: mock.NewRepositoryMock(mc).
+					GetItemsByUserIDMock.
+					Expect(ctx, 1337).
+					Return(testCart, nil).
+					DeleteItemsByUserIDMock.
+					Expect(ctx, 1337).
+					Return(assert.AnError),
+				productService: &productServiceFake{},
+				lomsService:    &lomsServiceFake{},
+			},
+			args:    args{ctx: ctx, userID: 1337},
+			wantErr: require.Error,
+		},
+	}
+
+	for _, tt := range tests {
+		tt := tt
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			svc := &CartService{
+				repository:     tt.fields.repository,
+				productService: tt.fields.productService,
+				lomsService:    tt.fields.lomsService,
+			}
+
+			orderID, err := svc.CheckoutUserCart(tt.args.ctx, tt.args.userID)
+			tt.wantErr(t, err)
+			if err == nil {
+				require.Equal(t, tt.wantOrderID, orderID)
+			}
 		})
 	}
 }
