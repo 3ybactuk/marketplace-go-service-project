@@ -12,6 +12,7 @@ type CartService interface {
 	GetItemsByUserID(ctx context.Context, userID entity.UID) (*model.Cart, error)
 	DeleteItem(ctx context.Context, userID entity.UID, sku entity.Sku) error
 	DeleteItemsByUserID(ctx context.Context, userID entity.UID) error
+	CheckoutUserCart(ctx context.Context, userID entity.UID) (int64, error)
 }
 
 type Server struct {
