@@ -19,9 +19,9 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 	"google.golang.org/grpc"
 
-	lomsService "route256/cart/internal/adapter/client/loms"
-	productsService "route256/cart/internal/adapter/client/products"
 	"route256/cart/internal/app"
+	lomsService "route256/cart/internal/clients/loms"
+	productsService "route256/cart/internal/clients/products"
 	"route256/cart/internal/domain/entity"
 	"route256/cart/internal/domain/model"
 	"route256/cart/internal/domain/repository"

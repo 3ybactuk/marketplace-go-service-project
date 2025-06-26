@@ -8,6 +8,7 @@ bindir:
 
 build: bindir
 	echo "build cart"
+	go build -o ${BINDIR}/cart cmd/server/main.go
 
 coverage:
 	@go test -race -coverprofile=coverage.txt -covermode=atomic $(PKGS)
