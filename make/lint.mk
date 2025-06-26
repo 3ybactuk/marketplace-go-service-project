@@ -1,18 +1,5 @@
-CURDIR=$(shell pwd)
-BINDIR=${CURDIR}/bin
 GOVER=$(shell go version | perl -nle '/(go\d\S+)/; print $$1;')
-LINTVER=v1.60.3
 LINTBIN=bin/golangci-lint
-
-
-bindir:
-	mkdir -p ${BINDIR}
-
-
-install-lint: bindir
-	test -f ${LINTBIN} || \
-		(GOBIN=${BINDIR} go install github.com/golangci/golangci-lint/cmd/golangci-lint@${LINTVER} && \
-		mv ${BINDIR}/golangci-lint ${LINTBIN})
 
 define lint
 	@if [ -f "$(1)/go.mod" ]; then \
