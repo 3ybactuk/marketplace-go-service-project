@@ -8,6 +8,7 @@ import (
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/goleak"
 
 	"route256/loms/internal/domain/entity"
 	"route256/loms/internal/domain/model"
@@ -37,6 +38,10 @@ func (t *mockTxManager) WriteWithRepeatableRead(ctx context.Context, fn func(ctx
 
 func (t *mockTxManager) ReadWithRepeatableRead(ctx context.Context, fn func(ctx context.Context) error) (err error) {
 	return fn(ctx)
+}
+
+func TestMain(m *testing.M) {
+	goleak.VerifyTestMain(m)
 }
 
 func TestLomsService_OrderCreate(t *testing.T) {
