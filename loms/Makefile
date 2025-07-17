@@ -2,7 +2,7 @@ BINDIR=${CURDIR}/../bin
 PACKAGE=route256/loms
 MIGRATIONS_FOLDER	:= ./db/migrations/
 LOCAL_DB_NAME		:= route256
-LOCAL_DB_DSN		:= postgresql://user:password@192.168.64.4:5433/route256?sslmode=disable
+LOCAL_DB_DSN		:= postgresql://user:password@localhost:5433/route256?sslmode=disable
 
 PROD_USER := loms-user
 PROD_PASS := loms-password
