@@ -97,3 +97,6 @@ notifier-generate:
 
 comments-generate:
 	$(call generate,comments)
+	mkdir -p "api/openapiv2"
+	$(foreach f,$(shell find api/comments/v1 -type f -name '*.proto'),$(call proto_gen,$(f),comments))
+	cd comments && go mod tidy
