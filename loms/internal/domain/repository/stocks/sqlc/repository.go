@@ -11,7 +11,7 @@ import (
 	"route256/loms/internal/domain/entity"
 	"route256/loms/internal/domain/model"
 	"route256/loms/internal/domain/service"
-	"route256/loms/internal/infra/postgres"
+	"route256/loms/internal/infra/db/postgres"
 	"route256/loms/internal/infra/tools"
 )
 
