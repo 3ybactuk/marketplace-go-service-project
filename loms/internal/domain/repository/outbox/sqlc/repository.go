@@ -7,7 +7,7 @@ import (
 
 	"route256/loms/internal/domain/entity"
 	"route256/loms/internal/domain/repository/outbox"
-	"route256/loms/internal/infra/postgres"
+	"route256/loms/internal/infra/db/postgres"
 )
 
 type outboxRepo struct {

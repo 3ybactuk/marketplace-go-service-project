@@ -11,9 +11,17 @@ import (
 	"github.com/rs/zerolog/log"
 
 	"route256/cart/internal/app"
+	"route256/cart/internal/infra/tracing"
 )
 
 func main() {
+	shut, err := tracing.InitOTLP(context.Background(), "cart", "jaeger:4318")
+	if err != nil {
+		log.Fatal().Err(err).Msg("tracing init failed")
+	}
+	defer func() {
+		_ = shut(context.Background())
+	}()
 	srv, err := app.NewApp(os.Getenv("CONFIG_FILE"))
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed creating app")

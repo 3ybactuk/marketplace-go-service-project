@@ -15,6 +15,8 @@ func NewPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 		return nil, errors.Wrap(err, "pgxpool.ParseConfig")
 	}
 
+	config.ConnConfig.Tracer = promTracer{}
+
 	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		return nil, errors.Wrap(err, "pgxpool.NewWithConfig")
@@ -33,6 +35,8 @@ func NewPools(ctx context.Context, DSNs ...string) ([]*pgxpool.Pool, error) {
 
 			return nil, errors.Wrap(err, "pgxpool.ParseConfig")
 		}
+
+		cfg.ConnConfig.Tracer = promTracer{}
 
 		pool, err := pgxpool.NewWithConfig(ctx, cfg)
 		if err != nil {

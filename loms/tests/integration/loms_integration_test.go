@@ -29,7 +29,7 @@ import (
 	ordersRepository "route256/loms/internal/domain/repository/orders/sqlc"
 	stocksRepository "route256/loms/internal/domain/repository/stocks/sqlc"
 	lomsService "route256/loms/internal/domain/service"
-	"route256/loms/internal/infra/postgres"
+	"route256/loms/internal/infra/db/postgres"
 
 	pb "route256/pkg/api/loms/v1"
 )
