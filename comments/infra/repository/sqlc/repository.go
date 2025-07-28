@@ -3,6 +3,7 @@ package sqlc
 import (
 	"context"
 	"errors"
+	"sync"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -15,21 +16,25 @@ import (
 type commentsRepo struct {
 	shard1 *pgxpool.Pool
 	shard2 *pgxpool.Pool
+
+	curID int64
+	idMx  sync.Mutex
 }
 
 func NewCommentsRepository(shard1, shard2 *pgxpool.Pool) *commentsRepo {
 	return &commentsRepo{
 		shard1: shard1,
 		shard2: shard2,
+		curID:  1,
 	}
 }
 
-func (r *commentsRepo) pickShard(sku int64) *pgxpool.Pool {
+func (r *commentsRepo) pickShard(sku int64) (*pgxpool.Pool, int64) {
 	if sku%2 == 0 {
-		return r.shard1
+		return r.shard1, 0
 	}
 
-	return r.shard2
+	return r.shard2, 1
 }
 
 func mapComment(c *Comment) *entity.Comment {
@@ -67,13 +72,19 @@ func (r *commentsRepo) GetCommentByID(ctx context.Context, id int64) (*entity.Co
 }
 
 func (r *commentsRepo) InsertComment(ctx context.Context, comment *entity.Comment) (*entity.Comment, error) {
-	shard := r.pickShard(comment.SKU)
+	shard, shardID := r.pickShard(comment.SKU)
 	q := New(shard)
+
+	r.idMx.Lock()
+	id := r.curID*1000 + shardID
+	r.curID++
+	r.idMx.Unlock()
 
 	req := &InsertCommentParams{
 		UserID: comment.UserID,
 		Sku:    comment.SKU,
 		Text:   comment.Text,
+		ID:     id,
 	}
 
 	c, err := q.InsertComment(ctx, req)
@@ -85,7 +96,7 @@ func (r *commentsRepo) InsertComment(ctx context.Context, comment *entity.Commen
 }
 
 func (r *commentsRepo) ListCommentsBySku(ctx context.Context, sku int64) ([]*entity.Comment, error) {
-	shard := r.pickShard(sku)
+	shard, _ := r.pickShard(sku)
 	q := New(shard)
 
 	list, err := q.ListCommentsBySku(ctx, sku)

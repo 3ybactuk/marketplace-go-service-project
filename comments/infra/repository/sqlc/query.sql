@@ -1,5 +1,5 @@
 -- name: InsertComment :one
-INSERT INTO comments (user_id, sku, text) VALUES ($1, $2, $3)
+INSERT INTO comments (id, user_id, sku, text) VALUES ($1, $2, $3, $4)
 RETURNING id, user_id, sku, text, created_at;
 
 -- name: GetCommentByID :one

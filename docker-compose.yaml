@@ -5,57 +5,57 @@ volumes:
   shard2-data: {}
 
 services:
-  cart:
-    build:
-      context: .
-      dockerfile: cart/Dockerfile
-    ports:
-      - "8080:8080"
-    depends_on:
-      - product-service
+  # cart:
+  #   build:
+  #     context: .
+  #     dockerfile: cart/Dockerfile
+  #   ports:
+  #     - "8080:8080"
+  #   depends_on:
+  #     - product-service
 
-  product-service:
-    image: gitlab-registry.ozon.dev/go/classroom-18/students/homework-draft/products:latest
-    ports:
-      - "8082:8082"
+  # product-service:
+  #   image: gitlab-registry.ozon.dev/go/classroom-18/students/homework-draft/products:latest
+  #   ports:
+  #     - "8082:8082"
 
-  loms:
-    build: 
-      context: .
-      dockerfile: loms/Dockerfile
-    depends_on:
-      postgres-master:
-        condition: service_started
-      init-kafka:
-        condition: service_completed_successfully
-    ports:
-      - "8083:8083"
-      - "8084:8084"
-      - "8085:8085"
+  # loms:
+  #   build: 
+  #     context: .
+  #     dockerfile: loms/Dockerfile
+  #   depends_on:
+  #     postgres-master:
+  #       condition: service_started
+  #     init-kafka:
+  #       condition: service_completed_successfully
+  #   ports:
+  #     - "8083:8083"
+  #     - "8084:8084"
+  #     - "8085:8085"
 
-  notifier:
-    build:
-      context: .
-      dockerfile: notifier/Dockerfile
-    depends_on:
-      init-kafka:
-        condition: service_completed_successfully
-    deploy:
-      replicas: 3
+  # notifier:
+  #   build:
+  #     context: .
+  #     dockerfile: notifier/Dockerfile
+  #   depends_on:
+  #     init-kafka:
+  #       condition: service_completed_successfully
+  #   deploy:
+  #     replicas: 3
 
-  comments:
-    build: 
-      context: .
-      dockerfile: comments/Dockerfile
-    depends_on:
-      postgres-comments-shard-1:
-        condition: service_started
-      postgres-comments-shard-2:  
-        condition: service_started
-    ports:
-      - "8083:8083"
-      - "8084:8084"
-      - "8085:8085"
+  # comments:
+  #   build: 
+  #     context: .
+  #     dockerfile: comments/Dockerfile
+  #   depends_on:
+  #     postgres-comments-shard-1:
+  #       condition: service_started
+  #     postgres-comments-shard-2:  
+  #       condition: service_started
+  #   ports:
+  #     - "8083:8083"
+  #     - "8084:8084"
+  #     - "8085:8085"
 
   postgres-master:
     image: gitlab-registry.ozon.dev/go/classroom-18/students/base/postgres:16
@@ -98,7 +98,7 @@ services:
       POSTGRES_USER: comments-user-1
       POSTGRES_PASSWORD: comments-password-1
     ports:
-      - "5432:5432"
+      - "5438:5432"
     volumes:
       - shard1-data:/var/lib/postgresql/data
 
@@ -109,7 +109,7 @@ services:
       POSTGRES_USER: comments-user-2
       POSTGRES_PASSWORD: comments-password-2
     ports:
-      - "5432:5432"
+      - "5439:5432"
     volumes:
       - shard2-data:/var/lib/postgresql/data
 
